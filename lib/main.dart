@@ -38,8 +38,6 @@ class OstathiApp extends StatelessWidget {
   }
 }
 
-// ================= ثوابت الفترات والحضور =================
-
 const List<String> kGradingPeriods = [
   'فصل 1 - الشهر الأول',
   'فصل 1 - الشهر الثاني',
@@ -69,8 +67,6 @@ String formatDigits(String input, {required bool arabicDigits}) {
   }
   return out;
 }
-
-// ================= نماذج البيانات =================
 
 class StudentModel {
   final String id;
@@ -235,8 +231,6 @@ class AttendanceRecordModel {
       );
 }
 
-// ================= مخزن البيانات المحلي =================
-
 class LocalStorageService {
   static const _classesKey = 'ostathi_classes_v1';
   static const _profileKey = 'ostathi_profile_v1';
@@ -324,8 +318,6 @@ class LocalStorageService {
         _attendanceKey, jsonEncode(list.map((e) => e.toJson()).toList()));
   }
 }
-
-// ================= الشاشة الرئيسية =================
 
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({super.key});
@@ -598,8 +590,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
   }
 }
 
-// ================= تبويب الرئيسية =================
-
 class HomeDashboardTab extends StatelessWidget {
   final TeacherProfileModel profile;
   final int classesCount;
@@ -646,4 +636,804 @@ class HomeDashboardTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-  
+                          'مرحباً، ${profile.teacherName}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${profile.schoolName} • ${profile.subjectName}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onEditProfile,
+                    icon: const Icon(Icons.edit, color: Colors.white),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                formatDigits(profile.stageLabel, arabicDigits: ar),
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _StatCard(
+                label: 'الصفوف',
+                value: formatDigits('$classesCount', arabicDigits: ar),
+                icon: Icons.class_outlined,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatCard(
+                label: 'الشُعب',
+                value: formatDigits('$sectionsCount', arabicDigits: ar),
+                icon: Icons.view_quilt_outlined,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatCard(
+                label: 'الطلاب',
+                value: formatDigits('$studentsCount', arabicDigits: ar),
+                icon: Icons.people_outline,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => onQuickAddClass(),
+          icon: const Icon(Icons.add),
+          label: const Text('إضافة صف دراسي جديد'),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: onOpenClassesTab,
+          icon: const Icon(Icons.book),
+          label: const Text('إدارة الصفوف والدرجات'),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: onOpenAttendanceTab,
+          icon: const Icon(Icons.timer),
+          label: const Text('تسجيل الحضور والتعداد'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+
+  const _StatCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Icon(icon),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            Text(label, style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ClassesManagementTab extends StatelessWidget {
+  final List<GradeClassModel> classes;
+  final TeacherProfileModel profile;
+  final Map<String, Map<String, double>> gradesMap;
+  final Future<void> Function(List<GradeClassModel>) onClassesChanged;
+  final Future<void> Function() onAddClassPressed;
+  final Future<void> Function(String sheetKey, Map<String, double> scores)
+      onSaveGradeSheet;
+
+  const ClassesManagementTab({
+    super.key,
+    required this.classes,
+    required this.profile,
+    required this.gradesMap,
+    required this.onClassesChanged,
+    required this.onAddClassPressed,
+    required this.onSaveGradeSheet,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الصفوف والشُعب والطلاب'),
+        actions: [
+          IconButton(
+            onPressed: () => onAddClassPressed(),
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      body: classes.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('لم يتم إضافة أي صف بعد.'),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => onAddClassPressed(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('إضافة صف جديد'),
+                  ),
+                ],
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: classes.length,
+              itemBuilder: (context, index) {
+                final grade = classes[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    title: Text(grade.name),
+                    subtitle: Text(
+                      formatDigits(
+                        'الشُعب: ${grade.sections.length} • الطلاب: ${grade.totalStudents}',
+                        arabicDigits: profile.useArabicDigits,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ClassSectionsScreen(
+                            gradeIndex: index,
+                            classes: classes,
+                            profile: profile,
+                            gradesMap: gradesMap,
+                            onClassesChanged: onClassesChanged,
+                            onSaveGradeSheet: onSaveGradeSheet,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class ClassSectionsScreen extends StatefulWidget {
+  final int gradeIndex;
+  final List<GradeClassModel> classes;
+  final TeacherProfileModel profile;
+  final Map<String, Map<String, double>> gradesMap;
+  final Future<void> Function(List<GradeClassModel>) onClassesChanged;
+  final Future<void> Function(String sheetKey, Map<String, double> scores)
+      onSaveGradeSheet;
+
+  const ClassSectionsScreen({
+    super.key,
+    required this.gradeIndex,
+    required this.classes,
+    required this.profile,
+    required this.gradesMap,
+    required this.onClassesChanged,
+    required this.onSaveGradeSheet,
+  });
+
+  @override
+  State<ClassSectionsScreen> createState() => _ClassSectionsScreenState();
+}
+
+class _ClassSectionsScreenState extends State<ClassSectionsScreen> {
+  late List<GradeClassModel> _localClasses;
+
+  @override
+  void initState() {
+    super.initState();
+    _localClasses = List<GradeClassModel>.from(widget.classes);
+  }
+
+  GradeClassModel get _grade => _localClasses[widget.gradeIndex];
+
+  Future<void> _addSection() async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إضافة شعبة'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'مثال: أ أو ب أو 1'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    if (name != null && name.isNotEmpty) {
+      final updatedSections = List<SectionModel>.from(_grade.sections)
+        ..add(
+          SectionModel(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            name: name,
+          ),
+        );
+      _localClasses[widget.gradeIndex] = GradeClassModel(
+        id: _grade.id,
+        name: _grade.name,
+        sections: updatedSections,
+      );
+      setState(() {});
+      await widget.onClassesChanged(_localClasses);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_grade.name),
+        actions: [
+          IconButton(onPressed: _addSection, icon: const Icon(Icons.add)),
+        ],
+      ),
+      body: _grade.sections.isEmpty
+          ? Center(
+              child: FilledButton.icon(
+                onPressed: _addSection,
+                icon: const Icon(Icons.add),
+                label: const Text('إضافة شعبة'),
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: _grade.sections.length,
+              itemBuilder: (context, secIdx) {
+                final sec = _grade.sections[secIdx];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    title: Text('شعبة ${sec.name}'),
+                    subtitle: Text(
+                      formatDigits(
+                        'عدد الطلاب: ${sec.students.length}',
+                        arabicDigits: widget.profile.useArabicDigits,
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => SectionStudentsAndGradesScreen(
+                            gradeIndex: widget.gradeIndex,
+                            sectionIndex: secIdx,
+                            classes: _localClasses,
+                            profile: widget.profile,
+                            gradesMap: widget.gradesMap,
+                            onClassesChanged: (updated) async {
+                              _localClasses = List<GradeClassModel>.from(updated);
+                              setState(() {});
+                              await widget.onClassesChanged(_localClasses);
+                            },
+                            onSaveGradeSheet: widget.onSaveGradeSheet,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class SectionStudentsAndGradesScreen extends StatefulWidget {
+  final int gradeIndex;
+  final int sectionIndex;
+  final List<GradeClassModel> classes;
+  final TeacherProfileModel profile;
+  final Map<String, Map<String, double>> gradesMap;
+  final Future<void> Function(List<GradeClassModel>) onClassesChanged;
+  final Future<void> Function(String sheetKey, Map<String, double> scores)
+      onSaveGradeSheet;
+
+  const SectionStudentsAndGradesScreen({
+    super.key,
+    required this.gradeIndex,
+    required this.sectionIndex,
+    required this.classes,
+    required this.profile,
+    required this.gradesMap,
+    required this.onClassesChanged,
+    required this.onSaveGradeSheet,
+  });
+
+  @override
+  State<SectionStudentsAndGradesScreen> createState() =>
+      _SectionStudentsAndGradesScreenState();
+}
+
+class _SectionStudentsAndGradesScreenState
+    extends State<SectionStudentsAndGradesScreen> {
+  late List<GradeClassModel> _localClasses;
+  String _selectedPeriod = kGradingPeriods.first;
+  late String _selectedSubject;
+  late Map<String, double> _currentScores;
+
+  @override
+  void initState() {
+    super.initState();
+    _localClasses = List<GradeClassModel>.from(widget.classes);
+    final subjects = widget.profile.subjectName
+        .split('،')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    _selectedSubject = subjects.isNotEmpty ? subjects.first : 'المادة الدراسية';
+    _loadScoresForSelection();
+  }
+
+  GradeClassModel get _grade => _localClasses[widget.gradeIndex];
+  SectionModel get _section => _grade.sections[widget.sectionIndex];
+
+  String get _sheetKey =>
+      '${_section.id}|$_selectedSubject|$_selectedPeriod';
+
+  void _loadScoresForSelection() {
+    _currentScores = Map<String, double>.from(widget.gradesMap[_sheetKey] ?? {});
+  }
+
+  Future<void> _addStudent() async {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إضافة طالب'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'اسم الطالب'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: phoneCtrl,
+              decoration:
+                  const InputDecoration(labelText: 'هاتف ولي الأمر (اختياري)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true && nameCtrl.text.trim().isNotEmpty) {
+      final nextStudents = List<StudentModel>.from(_section.students)
+        ..add(
+          StudentModel(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            name: nameCtrl.text.trim(),
+            guardianPhone:
+                phoneCtrl.text.trim().isEmpty ? null : phoneCtrl.text.trim(),
+          ),
+        );
+      final nextSections = List<SectionModel>.from(_grade.sections);
+      nextSections[widget.sectionIndex] = SectionModel(
+        id: _section.id,
+        name: _section.name,
+        students: nextStudents,
+      );
+      _localClasses[widget.gradeIndex] = GradeClassModel(
+        id: _grade.id,
+        name: _grade.name,
+        sections: nextSections,
+      );
+      setState(() {});
+      await widget.onClassesChanged(_localClasses);
+    }
+  }
+
+  Future<void> _editStudentGrade(StudentModel student) async {
+    final initial = _currentScores[student.id]?.toString() ?? '';
+    final ctrl = TextEditingController(text: initial);
+    final val = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('درجة ${student.name}'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'الدرجة'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final parsed = double.tryParse(ctrl.text.trim());
+              if (parsed != null) Navigator.pop(ctx, parsed);
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+
+    if (val != null) {
+      setState(() => _currentScores[student.id] = val);
+      await widget.onSaveGradeSheet(_sheetKey, _currentScores);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subjects = widget.profile.subjectName
+        .split('،')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (subjects.isEmpty) subjects.add('المادة الدراسية');
+    if (!subjects.contains(_selectedSubject)) {
+      _selectedSubject = subjects.first;
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${_grade.name} - شعبة ${_section.name}'),
+        actions: [
+          IconButton(onPressed: _addStudent, icon: const Icon(Icons.person_add)),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                DropdownButtonFormField<String>(
+                  value: _selectedPeriod,
+                  decoration: const InputDecoration(
+                    labelText: 'الفترة / الامتحان',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: kGradingPeriods
+                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() {
+                      _selectedPeriod = v;
+                      _loadScoresForSelection();
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: _selectedSubject,
+                  decoration: const InputDecoration(
+                    labelText: 'المادة الدراسية',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: subjects
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() {
+                      _selectedSubject = v;
+                      _loadScoresForSelection();
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _section.students.isEmpty
+                ? Center(
+                    child: FilledButton.icon(
+                      onPressed: _addStudent,
+                      icon: const Icon(Icons.person_add),
+                      label: const Text('إضافة أول طالب'),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _section.students.length,
+                    itemBuilder: (context, idx) {
+                      final st = _section.students[idx];
+                      final score = _currentScores[st.id];
+                      return ListTile(
+                        title: Text(st.name),
+                        subtitle: Text(st.guardianPhone ?? 'بدون رقم ولي أمر'),
+                        trailing: Chip(
+                          label: Text(
+                            score == null
+                                ? '—'
+                                : formatDigits(
+                                    score.toString(),
+                                    arabicDigits: widget.profile.useArabicDigits,
+                                  ),
+                          ),
+                        ),
+                        onTap: () => _editStudentGrade(st),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AttendanceTab extends StatefulWidget {
+  final List<GradeClassModel> classes;
+  final List<AttendanceRecordModel> records;
+  final bool useArabicDigits;
+  final Future<void> Function(AttendanceRecordModel record) onSaveRecord;
+
+  const AttendanceTab({
+    super.key,
+    required this.classes,
+    required this.records,
+    required this.useArabicDigits,
+    required this.onSaveRecord,
+  });
+
+  @override
+  State<AttendanceTab> createState() => _AttendanceTabState();
+}
+
+class _AttendanceTabState extends State<AttendanceTab> {
+  String? _selectedClassId;
+  String? _selectedSectionId;
+  final Map<String, String> _statusByStudent = {};
+
+  GradeClassModel? get _selectedClass {
+    for (final c in widget.classes) {
+      if (c.id == _selectedClassId) return c;
+    }
+    return widget.classes.isNotEmpty ? widget.classes.first : null;
+  }
+
+  SectionModel? get _selectedSection {
+    final cls = _selectedClass;
+    if (cls == null || cls.sections.isEmpty) return null;
+    for (final s in cls.sections) {
+      if (s.id == _selectedSectionId) return s;
+    }
+    return cls.sections.first;
+  }
+
+  Future<void> _saveCurrentAttendance() async {
+    final cls = _selectedClass;
+    final sec = _selectedSection;
+    if (cls == null || sec == null || sec.students.isEmpty) return;
+
+    final map = <String, String>{};
+    for (final st in sec.students) {
+      map[st.id] = _statusByStudent[st.id] ?? 'حاضر';
+    }
+
+    final now = DateTime.now();
+    final dateLabel =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+    await widget.onSaveRecord(
+      AttendanceRecordModel(
+        id: now.microsecondsSinceEpoch.toString(),
+        classId: cls.id,
+        className: cls.name,
+        sectionId: sec.id,
+        sectionName: sec.name,
+        dateLabel: dateLabel,
+        studentStatus: map,
+      ),
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم حفظ سجل الحضور بنجاح')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = _selectedClass;
+    final sec = _selectedSection;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('التعداد والحضور اليومي')),
+      body: cls == null || sec == null
+          ? const Center(
+              child: Text('أضف صفاً وشعبة وطلاباً أولاً من تبويب الصفوف.'),
+            )
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: cls.id,
+                          decoration: const InputDecoration(
+                            labelText: 'الصف',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: widget.classes
+                              .map((c) => DropdownMenuItem(
+                                    value: c.id,
+                                    child: Text(c.name),
+                                  ))
+                              .toList(),
+                          onChanged: (v) {
+                            setState(() {
+                              _selectedClassId = v;
+                              _selectedSectionId = null;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: sec.id,
+                          decoration: const InputDecoration(
+                            labelText: 'الشعبة',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: cls.sections
+                              .map((s) => DropdownMenuItem(
+                                    value: s.id,
+                                    child: Text(s.name),
+                                  ))
+                              .toList(),
+                          onChanged: (v) =>
+                              setState(() => _selectedSectionId = v),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: sec.students.length,
+                    itemBuilder: (context, index) {
+                      final st = sec.students[index];
+                      final status = _statusByStudent[st.id] ?? 'حاضر';
+                      return ListTile(
+                        title: Text(st.name),
+                        trailing: DropdownButton<String>(
+                          value: status,
+                          items: kAttendanceStatuses
+                              .map((a) =>
+                                  DropdownMenuItem(value: a, child: Text(a)))
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _statusByStudent[st.id] = val);
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _saveCurrentAttendance,
+                      icon: const Icon(Icons.check),
+                      label: Text(
+                        formatDigits(
+                          'حفظ الحضور (${widget.records.length} سجل سابق)',
+                          arabicDigits: widget.useArabicDigits,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class PlaceholderFeatureTab extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const PlaceholderFeatureTab({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 54),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(subtitle, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+}
