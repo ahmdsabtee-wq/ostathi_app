@@ -275,7 +275,7 @@ class LocalStorageService {
     await prefs.setString(_profileKey, jsonEncode(profile.toJson()));
   }
 
-Future>> loadGradesMap() async {
+  Future>> loadGradesMap() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_gradesKey);
     if (raw == null || raw.isEmpty) return {};
