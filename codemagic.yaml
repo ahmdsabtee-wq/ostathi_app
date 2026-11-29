@@ -1,6 +1,6 @@
 workflows:
-  ios-ipa-workflow:
-    name: Ostathi iOS IPA Build
+  ios-simulator-workflow:
+    name: Ostathi iOS Simulator Build (No Codesign)
     max_build_duration: 60
     environment:
       flutter: stable
@@ -12,7 +12,8 @@ workflows:
       - name: Get Flutter dependencies
         script: |
           flutter pub get
-      - name: Build iOS IPA
+      - name: Build iOS Simulator App (No Codesign)
         script: |
-         flutter build ios --release --no-codesign
-    
+          flutter build ios --simulator --no-codesign
+    artifacts:
+      - build/ios/iphonesimulator/*.app
