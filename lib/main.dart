@@ -276,7 +276,6 @@ class LocalStorageService {
   }
 
 Future>> loadGradesMap() async {
-
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_gradesKey);
     if (raw == null || raw.isEmpty) return {};
