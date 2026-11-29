@@ -1,0 +1,19 @@
+workflows:
+  ios-ipa-workflow:
+    name: Ostathi iOS IPA Build
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Generate missing Flutter platform folders
+        script: |
+          flutter create --org com.ostathi --project-name ostathi_app .
+      - name: Get Flutter dependencies
+        script: |
+          flutter pub get
+      - name: Build iOS IPA
+        script: |
+          flutter build ipa --release --no-codesign
+    artifacts:
+      - build/ios/ipa/*.ipa
